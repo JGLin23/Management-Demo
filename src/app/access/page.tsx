@@ -47,7 +47,9 @@ export default async function AccessPage() {
         subtitle="Four roles, one policy file. Each page checks the role on the server before rendering, and hides the controls a role can't use."
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      {/* grid-cols-1 (minmax(0,1fr)), not the implicit auto column: otherwise
+          the matrix's min width stretches the column past a phone screen. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card title="Permission matrix" description="Generated from src/lib/access.ts — the same table the app enforces.">
           <div className="-mx-5 overflow-x-auto px-5">
             <table className="w-full min-w-[640px] border-collapse text-sm">

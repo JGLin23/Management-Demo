@@ -62,12 +62,33 @@ let current: DemoData | null = null;
 let serverSeed: DemoData | null = null;
 const listeners = new Set<() => void>();
 
+/** A saved copy is only used if it has this version's shape; else reseed. */
+function isDemoData(d: unknown): d is DemoData {
+  if (!d || typeof d !== "object") return false;
+  const x = d as Partial<DemoData>;
+  return (
+    x.version === VERSION &&
+    typeof x.selectedStoreId === "string" &&
+    Array.isArray(x.haccp) &&
+    Array.isArray(x.cash) &&
+    typeof x.floats === "object" &&
+    Array.isArray(x.orders?.lines) &&
+    Array.isArray(x.orders?.notes) &&
+    Array.isArray(x.orders?.batches) &&
+    Array.isArray(x.roster?.people) &&
+    Array.isArray(x.roster?.placements) &&
+    Array.isArray(x.roster?.shifts) &&
+    Array.isArray(x.onboarding?.invites) &&
+    Array.isArray(x.onboarding?.submissions)
+  );
+}
+
 function readSaved(): DemoData | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DemoData;
-    return parsed && parsed.version === VERSION ? parsed : null;
+    return isDemoData(parsed) ? parsed : null;
   } catch {
     return null;
   }

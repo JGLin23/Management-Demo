@@ -12,6 +12,13 @@ export const metadata: Metadata = {
   description:
     "Demo of a multi-store franchise management system: HACCP food safety records, cash check-out, supplier ordering, rostering and onboarding, with role-based access. Mock data only.",
   robots: { index: false, follow: false },
+  // Shown when the link is shared (LinkedIn, Slack, a CV): name and summary only.
+  openGraph: {
+    title: "Shop Franchise Store Management System — demo",
+    description:
+      "Back office for a multi-store food franchise: HACCP records, cash check out, supplier orders, rosters and onboarding, with role-based access. Mock data.",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {
