@@ -1,5 +1,7 @@
 # Shop Management System — demo
 
+**Live demo:** https://management-demo-opal.vercel.app
+
 A clean, self-contained rebuild of a back-office web app for a multi-store food
 business. Built for a portfolio: it runs with **mock data only** —
 no database, no logins, no passwords, no API keys, no `.env`, and no real
