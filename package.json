@@ -1,8 +1,8 @@
 {
-  "name": "shop-franchise-sms-demo",
+  "name": "shop-management-system-demo",
   "version": "0.1.0",
   "private": true,
-  "description": "Demo of a multi-store franchise management system: HACCP records, cash check-out, supplier ordering, rostering and onboarding, role-based access. Mock data only.",
+  "description": "Demo of a multi-store shop management system: HACCP records, cash check-out, supplier ordering, rostering and onboarding, role-based access. Mock data only.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

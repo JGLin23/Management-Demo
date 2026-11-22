@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { can } from "@/lib/access";
 import { downloadCsv } from "@/lib/csv";
@@ -67,13 +66,7 @@ export function HaccpToday() {
         actions={
           <>
             <StorePicker />
-            {can(persona, "haccp.history") ? (
-              <Link href="/haccp/report" className={buttonCls("secondary")}>
-                Reports →
-              </Link>
-            ) : (
-              <RoleTag>Reports: managers</RoleTag>
-            )}
+            {!can(persona, "haccp.history") && <RoleTag>Today only</RoleTag>}
           </>
         }
       />
@@ -386,18 +379,17 @@ export function HaccpReport() {
   return (
     <Page width="4xl">
       <PageHeader
-        back={{ href: "/haccp", label: "HACCP records" }}
         title="HACCP report"
         subtitle={`${store.name} · last ${days} days · click a day for the readings`}
         actions={<StorePicker />}
       />
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
+      <div className="mb-4 grid gap-4 @md:grid-cols-3">
         <Stat label="Days fully complete" value={`${fullDays} / ${days - 1}`} hint="not counting today" />
         <Stat label="Readings out of limit" value={String(breachCount)} hint="each has a corrective action" tone={breachCount ? "amber" : undefined} />
         <Card>
           <p className="text-sm font-medium">Export</p>
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={selectCls} aria-label="Period">
               <option value={7}>7 days</option>
               <option value={14}>14 days</option>
@@ -498,7 +490,7 @@ function ReportRow({
       {expanded && (
         <tr>
           <td colSpan={checks.length + 2} className="border-b border-slate-200 bg-slate-50 px-3 py-3">
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3 @xl:grid-cols-2">
               {checks.map((c) => {
                 const rows = list.filter((e) => e.check === c.key);
                 if (rows.length === 0) return null;

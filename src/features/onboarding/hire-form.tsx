@@ -66,7 +66,7 @@ export function HireForm({ token }: { token: string }) {
           </p>
           <p className="mt-4 text-xs text-slate-500">
             Demo: links are stored in the browser that made them. Create a new one from{" "}
-            <Link href="/roster/onboarding" className="font-medium underline">
+            <Link href="/roster" className="font-medium underline">
               Roster → New staff form
             </Link>
             , or use Reset demo data at the bottom of the page.

@@ -17,7 +17,8 @@ import { seedOrders, type OrdersData } from "@/lib/orders";
 import { seedRoster, type RosterData } from "@/lib/roster";
 import { STORES } from "@/lib/stores";
 
-const VERSION = 1;
+// Bump when the data's shape changes: older saved copies are then reseeded.
+const VERSION = 2;
 const STORAGE_KEY = "sfsms-demo:data";
 
 export type DemoData = {
@@ -73,7 +74,7 @@ function isDemoData(d: unknown): d is DemoData {
     Array.isArray(x.cash) &&
     typeof x.floats === "object" &&
     Array.isArray(x.orders?.lines) &&
-    Array.isArray(x.orders?.notes) &&
+    Array.isArray(x.orders?.requests) &&
     Array.isArray(x.orders?.batches) &&
     Array.isArray(x.roster?.people) &&
     Array.isArray(x.roster?.placements) &&

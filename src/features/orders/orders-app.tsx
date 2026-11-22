@@ -1,28 +1,24 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { can } from "@/lib/access";
 import { money } from "@/lib/cash";
-import { addDays, mondayOf, nowHM, shortDate, todayISO } from "@/lib/dates";
+import { nowHM, shortDate, todayISO } from "@/lib/dates";
 import {
   cutoffText,
   lineTotal,
   nextDelivery,
-  orderEmailBody,
-  orderEmailSubject,
   PRODUCTS,
   productById,
   qtyText,
   supplierById,
   SUPPLIERS,
-  type OrderBatch,
   type OrderLine,
+  type OrderRequest,
 } from "@/lib/orders";
 import { newId } from "@/lib/random";
-import { STORES, storeName } from "@/lib/stores";
+import { storeName } from "@/lib/stores";
 import { updateDemo, useDemoData } from "@/components/demo-data";
-import { Modal } from "@/components/modal";
 import { StorePicker, usePersona, useStoreScope } from "@/components/persona";
 import { buttonCls, Card, cx, inputCls, Notice, Page, PageHeader, Pill, RoleTag, selectCls } from "@/components/ui";
 
@@ -34,7 +30,7 @@ function toInt(raw: string): number {
 }
 
 const qtyCls =
-  "w-full rounded-lg border border-slate-300 px-1 py-1.5 text-center tabular disabled:cursor-not-allowed disabled:bg-slate-100 sm:px-2";
+  "w-full rounded-lg border border-slate-300 px-1 py-1.5 text-center tabular disabled:cursor-not-allowed disabled:bg-slate-100 @md:px-2";
 
 // ------------------------------------------------------------ store order page
 
@@ -64,28 +60,29 @@ export function StoreOrder() {
       setMessage({ tone: "red", text: "Add a quantity for at least one product, or a note." });
       return;
     }
-    const stamp = `${today}T${nowHM()}`;
+    // One submission = one request: its lines and its note travel together.
+    const request: OrderRequest = {
+      id: newId("req"),
+      storeId,
+      submittedAt: `${today}T${nowHM()}`,
+      submittedBy: persona.short,
+      note: note.trim(),
+      noteOrderedAt: null,
+    };
     const lines: OrderLine[] = chosen.map((l) => ({
       id: newId("line"),
+      requestId: request.id,
       storeId,
       productId: l.productId,
       qtyEach: l.qtyEach,
       qtyCtn: l.qtyCtn,
-      submittedAt: stamp,
-      submittedBy: persona.short,
       sentAt: null,
       batchId: null,
       sentTotal: null,
     }));
     updateDemo((d) => ({
       ...d,
-      orders: {
-        ...d.orders,
-        lines: [...d.orders.lines, ...lines],
-        notes: note.trim()
-          ? [...d.orders.notes, { id: newId("note"), storeId, text: note.trim(), submittedAt: stamp, submittedBy: persona.short }]
-          : d.orders.notes,
-      },
+      orders: { ...d.orders, requests: [...d.orders.requests, request], lines: [...d.orders.lines, ...lines] },
     }));
     setQty({});
     setNote("");
@@ -107,13 +104,7 @@ export function StoreOrder() {
         actions={
           <>
             <StorePicker />
-            {can(persona, "orders.dispatch") ? (
-              <Link href="/orders/queue" className={buttonCls("secondary")}>
-                Office queue →
-              </Link>
-            ) : (
-              <RoleTag>Queue: owner</RoleTag>
-            )}
+            {!can(persona, "orders.dispatch") && <RoleTag>Queue: owner</RoleTag>}
           </>
         }
       />
@@ -127,8 +118,8 @@ export function StoreOrder() {
       <section className="rounded-2xl bg-white px-5 pb-0 pt-5 shadow-sm">
         <h2 className="font-semibold">Add order</h2>
         <p className="text-xs text-slate-500">Fill in a unit or carton quantity for anything you need. Head office sends it on to each supplier.</p>
-        <div className="sticky top-0 z-20 mt-1 flex flex-col gap-2 bg-white py-2 sm:flex-row">
-          <select value={supplierFilter} onChange={(e) => setSupplierFilter(e.target.value)} className={cx(selectCls, "sm:w-56")} aria-label="Supplier">
+        <div className="sticky top-0 z-20 mt-1 flex flex-col gap-2 bg-white py-2 @md:flex-row">
+          <select value={supplierFilter} onChange={(e) => setSupplierFilter(e.target.value)} className={cx(selectCls, "@md:w-56")} aria-label="Supplier">
             <option value="all">All suppliers</option>
             {SUPPLIERS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -216,17 +207,17 @@ export function StoreOrder() {
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={cx(inputCls, "text-sm")} placeholder="Anything not in the catalogue…" />
         </label>
 
-        <div className="sticky bottom-0 z-20 mt-4 flex flex-col gap-2 border-t border-slate-200 bg-white pb-4 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="sticky bottom-0 z-20 mt-4 flex flex-col gap-2 border-t border-slate-200 bg-white pb-4 pt-3 @md:flex-row @md:items-center @md:justify-between">
           <span className="text-sm text-slate-600">
             {chosen.length} item{chosen.length === 1 ? "" : "s"} · est. <strong className="tabular">{money(estimate)}</strong>
           </span>
-          <button type="button" onClick={submit} className={cx(buttonCls("primary"), "w-full sm:w-auto")}>
+          <button type="button" onClick={submit} className={cx(buttonCls("primary"), "w-full @md:w-auto")}>
             Send order
           </button>
         </div>
       </section>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-4 @md:grid-cols-2">
         <Card title="Waiting at head office" description="Not sent to a supplier yet">
           {myPending.length === 0 ? (
             <p className="text-sm text-slate-400">Nothing waiting.</p>
@@ -260,194 +251,5 @@ export function StoreOrder() {
         </Card>
       </div>
     </Page>
-  );
-}
-
-// ------------------------------------------------------------ office queue (owner)
-
-export function OfficeQueue() {
-  const data = useDemoData();
-  const [preview, setPreview] = useState<OrderBatch | null>(null);
-  const today = todayISO();
-  const pending = data.orders.lines.filter((l) => l.sentAt === null);
-
-  // Never merged across stores: each store's order goes to a supplier on its own.
-  const groups: { storeId: string; supplierId: string; lines: OrderLine[] }[] = [];
-  for (const store of STORES) {
-    for (const s of SUPPLIERS) {
-      const lines = pending.filter((l) => l.storeId === store.id && productById(l.productId)?.supplierId === s.id);
-      if (lines.length) groups.push({ storeId: store.id, supplierId: s.id, lines });
-    }
-  }
-  const notes = data.orders.notes.filter((n) => n.submittedAt.slice(0, 10) >= addDays(today, -2));
-  const weekStart = mondayOf(today);
-
-  function send(storeId: string, supplierId: string, lines: OrderLine[]) {
-    const supplier = supplierById(supplierId);
-    const deliveryDate = nextDelivery(supplier, today);
-    const sentAt = `${today}T${nowHM()}`;
-    const batchId = newId("batch");
-    const frozen = lines.map((l) => ({ ...l, sentAt, batchId, sentTotal: lineTotal(l) }));
-    const batch: OrderBatch = {
-      id: batchId,
-      storeId,
-      supplierId,
-      sentAt,
-      deliveryDate,
-      subject: orderEmailSubject(storeId, deliveryDate),
-      body: orderEmailBody(supplier, storeId, deliveryDate, frozen),
-      total: frozen.reduce((t, l) => t + (l.sentTotal ?? 0), 0),
-    };
-    const byId = new Map(frozen.map((f) => [f.id, f]));
-    updateDemo((d) => ({
-      ...d,
-      orders: {
-        ...d.orders,
-        lines: d.orders.lines.map((l) => byId.get(l.id) ?? l),
-        batches: [...d.orders.batches, batch],
-      },
-    }));
-    setPreview(batch);
-  }
-
-  function removeLine(id: string) {
-    updateDemo((d) => ({ ...d, orders: { ...d.orders, lines: d.orders.lines.filter((l) => l.id !== id) } }));
-  }
-
-  return (
-    <Page width="4xl">
-      <PageHeader
-        back={{ href: "/orders", label: "Supplier orders" }}
-        title="Office queue"
-        subtitle={`${pending.length} item${pending.length === 1 ? "" : "s"} waiting, grouped by store and supplier`}
-      />
-
-      {notes.length > 0 && (
-        <section className="mb-4 rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="mb-2 text-sm font-semibold text-slate-600">Notes from stores</h2>
-          <ul className="space-y-2 text-sm">
-            {notes.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-baseline gap-2">
-                <Pill tone="amber">{storeName(n.storeId)}</Pill>
-                <span>{n.text}</span>
-                <span className="text-xs text-slate-400">
-                  {n.submittedBy} · {n.submittedAt.slice(11, 16)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {groups.length === 0 && (
-        <div className="rounded-2xl bg-white p-5 text-sm text-slate-500 shadow-sm">
-          Nothing waiting. Place an order from a store&apos;s order page to see it arrive here.
-        </div>
-      )}
-
-      <div className="space-y-6">
-        {STORES.filter((s) => groups.some((g) => g.storeId === s.id)).map((store) => (
-          <section key={store.id}>
-            <h2 className="mb-2 text-lg font-semibold">{store.name}</h2>
-            <div className="grid gap-4">
-              {groups
-                .filter((g) => g.storeId === store.id)
-                .map((g) => {
-                  const supplier = supplierById(g.supplierId);
-                  const total = g.lines.reduce((t, l) => t + lineTotal(l), 0);
-                  return (
-                    <div key={g.supplierId} className="rounded-2xl bg-white p-5 shadow-sm">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <h3 className="font-semibold">{supplier.name}</h3>
-                          <p className="text-xs text-slate-500">
-                            {supplier.email} · arrives {shortDate(nextDelivery(supplier, today))}
-                          </p>
-                        </div>
-                        <button type="button" className={buttonCls("primary", "sm")} onClick={() => send(g.storeId, g.supplierId, g.lines)}>
-                          Order
-                        </button>
-                      </div>
-                      <table className="mt-3 w-full text-left text-sm">
-                        <thead>
-                          <tr className="text-xs text-slate-500">
-                            <th className="pb-1 pr-2 font-medium">Product</th>
-                            <th className="pb-1 pr-2 font-medium">Qty</th>
-                            <th className="pb-1 pr-2 text-right font-medium">Est.</th>
-                            <th className="pb-1" />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {g.lines.map((l) => (
-                            <tr key={l.id} className="border-t border-slate-100">
-                              <td className="py-1.5 pr-2">
-                                {productById(l.productId)?.name}
-                                <span className="ml-2 text-xs font-normal text-slate-400">
-                                  {l.submittedBy} · {l.submittedAt.slice(11, 16)}
-                                </span>
-                              </td>
-                              <td className="whitespace-nowrap py-1.5 pr-2">{qtyText(l)}</td>
-                              <td className="whitespace-nowrap py-1.5 pr-2 text-right tabular">{money(lineTotal(l))}</td>
-                              <td className="py-1.5 text-right">
-                                <button type="button" onClick={() => removeLine(l.id)} className="text-xs font-medium text-red-600 hover:underline">
-                                  Remove
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <p className="mt-2 text-right text-sm text-slate-500">
-                        Estimate <span className="font-semibold text-slate-900 tabular">{money(total)}</span>
-                      </p>
-                    </div>
-                  );
-                })}
-            </div>
-          </section>
-        ))}
-      </div>
-
-      <h2 className="mb-2 mt-8 text-sm font-semibold text-slate-600">Sent this week · since {shortDate(weekStart)}</h2>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {STORES.map((s) => {
-          const total = data.orders.batches.filter((b) => b.storeId === s.id && b.sentAt.slice(0, 10) >= weekStart).reduce((t, b) => t + b.total, 0);
-          return (
-            <div key={s.id} className="rounded-2xl bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium">{s.name}</p>
-              <p className="mt-1 text-xl font-semibold tabular">{money(total)}</p>
-              <p className="text-xs text-slate-500">at the prices frozen when sent</p>
-            </div>
-          );
-        })}
-      </div>
-
-      {preview && <EmailPreview batch={preview} onClose={() => setPreview(null)} />}
-    </Page>
-  );
-}
-
-function EmailPreview({ batch, onClose }: { batch: OrderBatch; onClose: () => void }) {
-  const supplier = supplierById(batch.supplierId);
-  return (
-    <Modal title="✓ Marked as ordered" onClose={onClose}>
-      <p className="-mt-2 mb-3 text-xs text-slate-500">In the real system this email goes to the supplier. The demo sends nothing.</p>
-      <dl className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm">
-        <div className="flex gap-2">
-          <dt className="w-16 shrink-0 text-slate-500">To</dt>
-          <dd className="min-w-0 break-all">{supplier.email}</dd>
-        </div>
-        <div className="flex gap-2">
-          <dt className="w-16 shrink-0 text-slate-500">Subject</dt>
-          <dd className="font-medium">{batch.subject}</dd>
-        </div>
-      </dl>
-      <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 p-3 font-sans text-sm">{batch.body}</pre>
-      <div className="mt-4 flex justify-end">
-        <button type="button" onClick={onClose} className={buttonCls("primary")}>
-          Done
-        </button>
-      </div>
-    </Modal>
   );
 }

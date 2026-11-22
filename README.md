@@ -1,19 +1,26 @@
-# Shop Franchise Store Management System — demo
+# Shop Management System — demo
 
 A clean, self-contained rebuild of a back-office web app for a multi-store food
-franchise. Built for a portfolio: it runs with **mock data only** —
+business. Built for a portfolio: it runs with **mock data only** —
 no database, no logins, no passwords, no API keys, no `.env`, and no real
 employee names or store sales figures.
 
+Every feature page is split in two: **the store's screen on the left, head
+office's on the right**, both reading the same data — enter something on the
+left and the right updates straight away. Both sides are always visible
+together; on a screen too narrow for both, the pair scrolls sideways. Each
+panel is a CSS container, so the screens inside lay themselves out by the
+panel's width rather than the window's.
+
 ## Features
 
-| # | Feature | Route | What it shows |
-| - | ------- | ----- | ------------- |
-| 1 | HACCP food safety records | `/haccp`, `/haccp/report` | Daily fridge/freezer, rice pH, sushi train and display checks. Critical limits flagged as you type; a breach needs a corrective action. Managers' report with CSV export. |
-| 2 | Cash check-out | `/cash`, `/cash/report` | End-of-day till count vs. POS. `actual = counted − float`, `variance = actual + receipts − POS`. One record per day. Owner-only monthly report and till float. |
-| 3 | Supplier ordering | `/orders`, `/orders/queue` | Store order picker over a shared catalogue with delivery days and cutoffs; head-office queue grouped by store and supplier; "Order" builds the supplier email (nothing is sent). |
-| 4 | Staff rostering & onboarding | `/roster`, `/roster/kitchen`, `/roster/foh`, `/roster/onboarding`, `/hire/[token]` | Weekly Kitchen and FOH grids with hours, day totals and contract checks; one person across several stores with double-booking blocked; one-time new-hire form link that puts the hire on the roster. |
-| 5 | Role-based access | `/access` | Owner, kitchen manager, FOH manager and staff. Permission matrix generated from the policy file. |
+| # | Feature | Route | Store side (left) | Head office side (right) |
+| - | ------- | ----- | ----------------- | ------------------------ |
+| 1 | HACCP food safety records | `/haccp` | Staff fill in fridge/freezer, rice pH, sushi train and display checks. Limits flagged as you type; a breach needs a corrective action. | Record-book report by day, readings and corrective actions, CSV export. |
+| 2 | Cash check-out | `/cash` | Staff count the till: `actual = counted − float`, `variance = actual + receipts − POS`. One record per day. | Monthly report with variance, till float setting, CSV export. |
+| 3 | Supplier ordering | `/orders` | Kitchen manager orders from a shared catalogue with delivery days and cutoffs, plus a free-text note. | Queue of store orders by day → per-store review grouped by supplier: edit lines, order by email or mark as ordered (nothing is sent). |
+| 4 | Rostering & onboarding | `/roster`, `/hire/[token]` | Pick kitchen manager, FOH manager or staff: edit your own section's week, view the other; FOH manager sends one-time new-hire form links and sees status only. | Both rosters with legal names; submitted forms with tax, super and bank details. |
+| 5 | Role-based access | `/access` | — | Permission matrix for owner, kitchen manager, FOH manager and staff. |
 
 The homepage (`/`) links to all five.
 
@@ -26,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and use **Viewing as** in the header to switch roles.
+Open http://localhost:3000.
 
 Other scripts: `npm run build`, `npm start`, `npm run lint`, `npm run typecheck`.
 
@@ -43,19 +50,18 @@ Or from this folder with the Vercel CLI: `npx vercel` (preview) and
 
 ## How it works
 
-- **Look and feel** — follows the production app: narrow phone-first pages
-  for staff forms, wide report pages for head office, white cards on slate,
-  green/amber status pills, a ← back button on every page instead of a global
-  nav, and a spreadsheet-style roster with a whole-week Edit mode. The only
-  demo addition is the thin "Viewing as" strip at the top.
-
+- **Look and feel** — follows the production app: white cards on slate,
+  green/amber status pills, a ← back button instead of a global nav, separate
+  queue and review screens for orders, and a spreadsheet-style roster with a
+  whole-week Edit mode.
+- **Split pages** — `src/components/split-view.tsx` renders one feature twice,
+  each side inside its own role (`PersonaProvider`), so the same screens show
+  different controls for a store role and for head office.
 - **Roles** — `src/lib/access.ts` is the whole policy: each persona's
-  permissions and store scope. Every page's server component reads the chosen
-  role (a plain cookie set by a server action, standing in for a signed
-  session) and renders a "not available" panel instead of the feature when the
-  role lacks access, so a hidden link is also a blocked URL. Inside pages,
-  owner-only parts (cash history, till float, office queue, legal names, a
-  hire's tax and bank details) are left out for other roles.
+  permissions and store scope. Owner-only parts (cash history, till float,
+  sending orders, legal names, a hire's tax and bank details) are left out for
+  other roles. The production system also checks every page and save on the
+  server against a signed session; the demo has no logins.
 - **Mock data** — `src/lib/*.ts` seed each feature from today's date with a
   seeded random generator, so figures look current and are identical between
   the server render and the browser. `src/components/demo-data.ts` keeps the
@@ -65,9 +71,9 @@ Or from this folder with the Vercel CLI: `npx vercel` (preview) and
 
 ```
 src/
-  app/            routes (server components that gate by role)
-  features/       one folder per feature (client UI)
-  components/     header, role switcher, data store, UI primitives
+  app/            routes (thin pages)
+  features/       one folder per feature: screens and the split page
+  components/     split view, page shell, data store, UI primitives
   lib/            domain rules, policy and seed data
 ```
 

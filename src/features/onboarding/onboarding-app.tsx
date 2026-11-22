@@ -106,7 +106,7 @@ function NewInvite({ storeId }: { storeId: string }) {
 
   return (
     <Card title="Send a form to a new employee">
-      <form onSubmit={create} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <form onSubmit={create} className="grid gap-4 @md:grid-cols-[1fr_1fr_auto] @md:items-end">
         <Field label="Please enter name" hint="What the store calls them — shown on the roster">
           <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="e.g. Jess" />
         </Field>

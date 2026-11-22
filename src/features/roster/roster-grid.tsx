@@ -200,14 +200,14 @@ export function RosterGrid({ section }: { section: Section }) {
 
       <section className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
         <button type="button" onClick={() => goWeek(addDays(monday, -7))} className={cx(buttonCls("secondary"), "justify-self-start")}>
-          ←<span className="hidden sm:inline"> Previous</span>
+          ←<span className="hidden @md:inline"> Previous</span>
         </button>
         <div className="text-center">
           <p className="text-sm text-slate-500">{weekRelation(monday, today)}</p>
           <p className="font-semibold">{weekRangeText(monday)}</p>
         </div>
         <button type="button" onClick={() => goWeek(addDays(monday, 7))} className={cx(buttonCls("secondary"), "justify-self-end")}>
-          <span className="hidden sm:inline">Next </span>→
+          <span className="hidden @md:inline">Next </span>→
         </button>
         {editable && (
           <div className="col-span-3 flex flex-wrap items-center justify-end gap-2">

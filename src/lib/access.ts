@@ -1,8 +1,9 @@
-// Role-based access: who may do what. This file is the whole policy. Pages
-// check it on the server before rendering (so a hidden link is also a blocked
-// URL), and client components check the same function to hide controls the
-// current role can't use. There are no passwords in this demo: a "persona"
-// stands in for a signed-in account and is chosen from the switcher.
+// Role-based access: who may do what. This file is the whole policy, and every
+// screen checks it to decide what a role sees and which controls it gets.
+// There are no logins in this demo: a "persona" stands in for a signed-in
+// account, and each side of a split page renders as one (store on the left,
+// head office on the right). The production system enforces the same rules
+// on the server as well, against a real session.
 
 export type Permission =
   | "haccp.record"
@@ -107,43 +108,10 @@ export const PERSONAS: Persona[] = [
   },
 ];
 
-export const DEFAULT_PERSONA: PersonaId = "owner";
-export const PERSONA_COOKIE = "sfsms_demo_persona";
-
-export function isPersonaId(value: unknown): value is PersonaId {
-  return PERSONAS.some((p) => p.id === value);
-}
-
 export function personaById(id: string | undefined | null): Persona {
   return PERSONAS.find((p) => p.id === id) ?? PERSONAS[0];
 }
 
 export function can(persona: Persona, permission: Permission): boolean {
   return persona.permissions.includes(permission);
-}
-
-export function canAny(persona: Persona, permissions: Permission[]): boolean {
-  return permissions.some((p) => can(persona, p));
-}
-
-/** Stores this persona may act on: all of them for head office, else one. */
-export function storesFor(persona: Persona, allStoreIds: string[]): string[] {
-  return persona.storeId === null ? allStoreIds : [persona.storeId];
-}
-
-/** Each top-level feature and the permissions that open it. */
-export type FeatureKey = "haccp" | "cash" | "orders" | "roster" | "onboarding" | "access";
-
-export const FEATURE_GATES: Record<FeatureKey, Permission[]> = {
-  haccp: ["haccp.record"],
-  cash: ["cash.record"],
-  orders: ["orders.place", "orders.dispatch"],
-  roster: ["roster.view"],
-  onboarding: ["onboarding.invite"],
-  access: [],
-};
-
-export function canOpen(persona: Persona, feature: FeatureKey): boolean {
-  const need = FEATURE_GATES[feature];
-  return need.length === 0 || canAny(persona, need);
 }

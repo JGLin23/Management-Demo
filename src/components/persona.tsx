@@ -1,12 +1,12 @@
 "use client";
 
-import { createContext, useContext, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { choosePersona } from "@/app/actions";
+import { createContext, useContext } from "react";
 import { PERSONAS, type Persona } from "@/lib/access";
 import { STORES } from "@/lib/stores";
 import { updateDemo, useDemoData } from "./demo-data";
 
+// The role a screen renders as. Each side of a split view sets its own; the
+// menu and other plain pages fall back to head office.
 const PersonaContext = createContext<Persona>(PERSONAS[0]);
 
 export function PersonaProvider({ persona, children }: { persona: Persona; children: React.ReactNode }) {
@@ -15,37 +15,6 @@ export function PersonaProvider({ persona, children }: { persona: Persona; child
 
 export function usePersona(): Persona {
   return useContext(PersonaContext);
-}
-
-/** The role switcher in the header: the demo's stand-in for logging in. */
-export function PersonaSwitcher({ compact = false }: { compact?: boolean }) {
-  const persona = usePersona();
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  return (
-    <label className="flex min-w-0 items-center gap-2 text-sm">
-      {!compact && <span className="hidden text-slate-500 sm:inline">Viewing as</span>}
-      <select
-        aria-label="Demo role"
-        value={persona.id}
-        disabled={pending}
-        onChange={(e) => {
-          const id = e.target.value;
-          start(async () => {
-            await choosePersona(id);
-            router.refresh();
-          });
-        }}
-        className="min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-medium disabled:opacity-60"
-      >
-        {PERSONAS.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
 }
 
 /**

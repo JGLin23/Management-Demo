@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { can } from "@/lib/access";
 import {
@@ -72,13 +71,7 @@ export function CashToday() {
         actions={
           <>
             <StorePicker />
-            {can(persona, "cash.history") ? (
-              <Link href="/cash/report" className={buttonCls("secondary")}>
-                Report →
-              </Link>
-            ) : (
-              <RoleTag>Report: owner</RoleTag>
-            )}
+            {!can(persona, "cash.history") && <RoleTag>Today only</RoleTag>}
           </>
         }
       />
@@ -291,13 +284,12 @@ export function CashReport() {
   return (
     <Page width="4xl">
       <PageHeader
-        back={{ href: "/cash", label: "Cash check out" }}
         title="Check cash report"
         subtitle={`${store.name} · variance within ±${money(VARIANCE_TOLERANCE)} counts as balanced`}
         actions={<StorePicker />}
       />
 
-      <div className="mb-6 grid items-start gap-6 md:grid-cols-2">
+      <div className="mb-6 grid items-start gap-6 @xl:grid-cols-2">
         <FloatSettings key={storeId} storeId={storeId} />
         <Card title="Export" description="The month on screen, as a spreadsheet (the real system writes Excel).">
           <button type="button" onClick={exportCsv} disabled={logs.length === 0} className={buttonCls("export")}>
