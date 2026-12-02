@@ -1,6 +1,6 @@
-# Shop Management System — demo
+# Store ops console — demo
 
-[![CI](https://github.com/JGLin23/Management-Demo/actions/workflows/ci.yml/badge.svg)](https://github.com/JGLin23/Management-Demo/actions/workflows/ci.yml)
+[![CI](https://github.com/JGLin23/store-ops-console/actions/workflows/ci.yml/badge.svg)](https://github.com/JGLin23/store-ops-console/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live-demo-brightgreen)](https://management-demo-opal.vercel.app)
 
 A back-office web app for a multi-store food business: HACCP food-safety records, cash
