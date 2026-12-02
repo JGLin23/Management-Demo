@@ -23,3 +23,6 @@ next-env.d.ts
 
 # local Claude Code tool settings
 /.claude/
+
+# local screenshot runs
+/.chrome/
